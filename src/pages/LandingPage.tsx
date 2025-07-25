@@ -1,166 +1,351 @@
-import React, { useEffect, useState } from "react";
-import { motion, useAnimation } from "framer-motion";
+import React, { useEffect, useState, useRef, memo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Link, useLocation } from "react-router-dom";
 import { useInView } from "react-intersection-observer";
-import { TruckIcon, ShoppingCartIcon, UsersIcon } from "@heroicons/react/24/outline";
+import {
+  Agriculture as FarmIcon,
+  ShoppingCart as CartIcon,
+  LocalShipping as DeliveryIcon,
+  Email as PaymentIcon,
+  ArrowDownward as DownArrow,
+} from "@mui/icons-material";
+import { Menu, MenuItem, Button } from "@mui/material";
 import styles from "../styles/LandingPage.module.css";
-import fruits from '../assets/fresh-fruit.jpg';
-import milk from '../assets/farm-milk.jpg';
-// import fruits from '../assets/fresh-fruit.jpg';
 
-const flowSteps = [
-  { title: "Join FarmConnect", desc: "Create your profile as a farmer, buyer, or delivery partner." },
-  { title: "List or Browse Produce", desc: "Farmers list products, buyers browse fresh local options." },
-  { title: "Place & Fulfill Orders", desc: "Buyers place orders, farmers prepare for delivery." },
-  { title: "Get Paid & Grow", desc: "Complete the delivery and get paid securely." }
-];
- 
-// const farmImages = [
-
-//   "https://images.unsplash.com/photo-1542838132-92c53300491e",
-// ];
-
+// Image imports
+import milkImage from "../assets/farm-milk.jpg";
+import groceryImage from "../assets/grocery-products.jpg";
+import fruitImage from "../assets/fresh-fruit.jpg";
+import logo from "../assets/a-to-c_logo.png";
 
 const LandingPage: React.FC = () => {
-  const farmImages: string[] = ["https://images.unsplash.com/photo-1542838132-92c53300491e", fruits,milk];
-  const controls = useAnimation();
-  const [flowRef, inView] = useInView({ triggerOnce: true, rootMargin: "-100px" });
-  const [activeStep, setActiveStep] = useState(0);
+const [signInAnchorEl, setSignInAnchorEl] = useState<null | HTMLElement>(null);
+const [signUpAnchorEl, setSignUpAnchorEl] = useState<null | HTMLElement>(null);
 
-  useEffect(() => {
-    if (inView) controls.start("visible");
-  }, [controls, inView]);
+const isSignInMenuOpen = Boolean(signInAnchorEl);
+const isSignUpMenuOpen = Boolean(signUpAnchorEl);
+  const [highlightedStep, setHighlightedStep] = useState<number | null>(null);
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const [stepsInViewRef, areStepsInView] = useInView({ triggerOnce: true, rootMargin: "-100px" });
+
+  // How it works steps
+  const steps = [
+    {
+      title: "Join FarmConnect",
+      description: "Create your profile as a farmer, buyer, or delivery partner.",
+      icon: <FarmIcon className={styles.stepIcon} />,
+    },
+    {
+      title: "List or Browse Produce",
+      description: "Farmers list products, buyers browse fresh local options.",
+      icon: <CartIcon className={styles.stepIcon} />,
+    },
+    {
+      title: "Place & Fulfill Orders",
+      description: "Buyers place orders, farmers prepare for delivery.",
+      icon: <DeliveryIcon className={styles.stepIcon} />,
+    },
+    {
+      title: "Get Paid & Grow",
+      description: "Complete the delivery and get paid securely.",
+      icon: <PaymentIcon className={styles.stepIcon} />,
+    },
+  ];
+
+  // Farm image gallery
+  const images = [milkImage, groceryImage, fruitImage, "https://images.unsplash.com/photo-1542838132-92c53300491e"];
+
+  // Menu handlers
+  const openSignInAuthMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setSignInAnchorEl(event.currentTarget);
+  };
+
+  const closeSignInAuthMenu = () => {
+    setSignInAnchorEl(null);
+  };
+
+   const openSignUpAuthMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setSignUpAnchorEl(event.currentTarget);
+  };
+
+  const closeSighUpAuthMenu = () => {
+    setSignUpAnchorEl(null);
+  };
+
+  // Dynamic role card props
+  const roles = [
+    {
+      title: "Farmer",
+      icon: <FarmIcon fontSize="large" />,
+      action: "Get Started",
+    },
+    {
+      title: "Customer",
+      icon: <CartIcon fontSize="large" />,
+      action: "Start Shopping",
+    },
+  ];
 
   return (
     <div className={styles.landingPage}>
-      {/* Header */}
+      {/* Header Section */}
       <header className={styles.header}>
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className={styles.logo}>
-          🌾 FarmConnect
-        </motion.div>
-        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className={styles.loginButtons}>
-          <button>Login</button>
-          <button className={styles.signup}>Sign Up</button>
-        </motion.div>
+        <div className={styles.logo}>
+             <Link to="/" className={styles.logoWrapper}>
+          <img src={logo} alt="FarmConnect Logo" className={styles.logoIcon} />
+          </Link>
+         <span className={styles.logoAccent}>Farm</span>Connect
+        </div>
+        <div className={styles.headerButtons}>
+          <Button
+            variant="contained"
+            className={styles.signInButton}
+            onClick={openSignInAuthMenu}
+            endIcon={<DownArrow />}
+          >
+            Sign In
+          </Button>
+          <Menu
+            anchorEl={signInAnchorEl}
+            open={isSignInMenuOpen}
+            onClose={closeSignInAuthMenu}
+          >
+           <MenuItem onClick={closeSignInAuthMenu}>Farmer</MenuItem>
+            <MenuItem onClick={closeSignInAuthMenu}>Customer</MenuItem>
+          </Menu> 
+          <Button variant="outlined" className={styles.signUpButton}
+          onClick={openSignUpAuthMenu}
+           endIcon={<DownArrow />}>
+
+            Sign Up
+            </Button>
+              <Menu
+            anchorEl={signUpAnchorEl}
+            open={isSignUpMenuOpen}
+            onClose={closeSighUpAuthMenu}
+          >
+            <MenuItem onClick={closeSighUpAuthMenu}>Farmer</MenuItem>
+            <MenuItem onClick={closeSighUpAuthMenu}>Customer</MenuItem>
+          </Menu>
+        </div>
       </header>
 
       {/* Hero Section */}
-      <section className={styles.hero}>
+      <section
+        className={styles.hero}
+        style={{
+          backgroundImage: `linear-gradient(135deg, rgba(46, 125, 50, 0.8), rgba(219, 180, 0, 0.6))`,
+        }}
+      >
+        <div className={styles.heroContent}>
+          <h1 className={styles.heroTitle}>
+            Bridging the Gap Between{" "}
+            <span className={styles.textHighlight}>Local Farmers</span> &{" "}
+            <span className={styles.textHighlight}>Consumers</span>
+          </h1>
+          <div className={styles.roleCards}>
+            {roles.map((role, index) => (
+              <motion.div
+                key={index}
+                className={styles.roleCard}
+                whileHover={{ y: -8, boxShadow: "0 16px 32px rgba(0, 0, 0, 0.2)" }}
+                transition={{ type: "spring", stiffness: 400 }}
+              >
+                <motion.div
+                  className={styles.roleIcon}
+                  animate={{
+                    rotate: [-5, 5, -5],
+                    y: [0, -4, 0],
+                  }}
+                  transition={{
+                    repeat: Infinity,
+                    duration: 4,
+                    repeatType: "reverse",
+                  }}
+                >
+                  {role.icon}
+                </motion.div>
+                <h3>{role.title}</h3>
+                <motion.button
+                  className={styles.cardButton}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  {role.action}
+                </motion.button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
         <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.7 } }}
-          className={styles.heroContent}
+          className={styles.scrollIndicator}
+          animate={{ y: [0, 12, 0] }}
+          transition={{ repeat: Infinity, duration: 2 }}
         >
-          <h1>Connecting Farmers Directly to Consumers</h1>
-          <p>Fresh produce. Fair prices. Real connection.</p>
-          <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className={styles.ctaBtn}>
-            Get Started
-          </motion.button>
+          <DownArrow />
         </motion.div>
       </section>
 
-      {/* Farm Imagery Section */}
+      {/* Farm Image Showcase */}
       <section className={styles.farmShowcase}>
-        {farmImages.map((src, index) => (
-          <motion.img
+        {images.map((src, index) => (
+          <motion.div
             key={index}
-            src={src}
-            alt={`Farm showcase ${index + 1}`}
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1, transition: { delay: index * 0.2 } }}
+            className={styles.farmImageWrapper}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{
+              opacity: 1,
+              y: 0,
+              transition: { duration: 0.8, delay: index * 0.15 },
+            }}
             viewport={{ once: true }}
-            className={styles.farmImage}
-          />
+          >
+            <img
+              src={src}
+              alt={`Farm product ${index + 1}`}
+              className={styles.farmImage}
+            />
+            <div className={styles.farmImageOverlay} />
+          </motion.div>
         ))}
       </section>
 
-      {/* Flow Steps */}
-      <section className={styles.flowSection} ref={flowRef}>
-        <h2>How It Works</h2>
-        <div className={styles.flowSteps}>
-          {flowSteps.map((step, index) => (
+      {/* How It Works Section */}
+      <section className={styles.flowSection} ref={stepsInViewRef}>
+        <motion.h2
+          className={styles.flowTitle}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.8 },
+          }}
+          viewport={{ once: true }}
+        >
+          How It Works
+        </motion.h2>
+        <div className={styles.flowSteps} ref={stepsRef}>
+          {steps.map((step, index) => (
             <motion.div
               key={index}
               className={styles.step}
+              layout
               initial={{ opacity: 0, y: 20 }}
               animate={{
-                opacity: inView ? 1 : 0,
-                y: inView ? 0 : 20,
-                scale: activeStep === index ? 1.05 : 1,
-                transition: { duration: 0.4 }
+                opacity: areStepsInView ? 1 : 0,
+                y: areStepsInView ? 0 : 20,
+                transition: { delay: index * 0.2, duration: 0.5 },
               }}
-              whileHover={{ scale: 1.05 }}
-              onMouseEnter={() => setActiveStep(index)}
+              whileHover={{
+                scale: 1.05,
+                zIndex: 2,
+                boxShadow: "0 12px 24px rgba(0, 0, 0, 0.15)",
+              }}
+              onMouseEnter={() => setHighlightedStep(index)}
+              onMouseLeave={() => setHighlightedStep(null)}
             >
+              <div>{step.icon}</div>
               <h3>{step.title}</h3>
-              <p>{step.desc}</p>
-              {index < flowSteps.length - 1 && (
-                <motion.div className={styles.arrow} animate={{ opacity: index === activeStep ? 1 : 0.7 }}>
-                  ↓
-                </motion.div>
-              )}
+              <p>{step.description}</p>
+              <AnimatePresence>
+                {index < steps.length - 1 && (
+                  <motion.div
+                    className={styles.arrowWrapper}
+                    animate={{
+                      opacity: highlightedStep === index ? 0.9 : 0.5,
+                      scale: highlightedStep === index ? 1.1 : 1,
+                      y: [0, 6, 0],
+                    }}
+                    transition={{
+                      repeat: Infinity,
+                      duration: 2.5,
+                      ease: "easeInOut",
+                    }}
+                  >
+                    <DownArrow className={styles.arrow} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.div>
           ))}
         </div>
+        <motion.div
+          className={styles.ctaAfterSteps}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.8 },
+          }}
+          viewport={{ once: true }}
+        >
+          <Button
+            variant="contained"
+            className={styles.ctaButton}
+            size="large"
+            sx={{ fontSize: "1.25rem", fontWeight: 600 }}
+          >
+            Join Now
+          </Button>
+        </motion.div>
       </section>
 
-      {/* Join Us Section */}
-      <motion.section
-        className={styles.joinSection}
-        initial={{ opacity: 0, y: 40 }}
-        whileInView={{ opacity: 1, y: 0, transition: { duration: 0.5 } }}
-        viewport={{ once: true }}
-      >
-        <h2>Join the FarmConnect Movement</h2>
-        <p>Whether you're growing, buying, or delivering — we welcome you.</p>
-        <div className={styles.roles}>
-          {[
-            {
-              icon: <UsersIcon className={styles.roleIcon} />,
-              title: "Farmer",
-              desc: "Reach consumers directly and get fair prices."
-            },
-            {
-              icon: <ShoppingCartIcon className={styles.roleIcon} />,
-              title: "Buyer",
-              desc: "Support local and get the freshest produce."
-            },
-            {
-              icon: <TruckIcon className={styles.roleIcon} />,
-              title: "Delivery",
-              desc: "Deliver farm-to-table freshness and earn with every order."
-            }
-          ].map(({ icon, title, desc }, i) => (
-            <motion.div
-              key={i}
-              className={styles.roleCard}
-              whileHover={{ y: -5, boxShadow: "0 8px 24px rgba(46,125,50,0.2)" }}
-            >
-              {icon}
-              <h3>{title}</h3>
-              <p>{desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </motion.section>
-
-      {/* Footer */}
+      {/* Footer Section */}
       <footer className={styles.footer}>
-        <p>© 2025 FarmConnect. Empowering Local Agriculture.</p>
-        <form className={styles.contactForm}>
-          <input type="email" placeholder="Your Email" required />
-          <textarea placeholder="Your Message" required />
-          <motion.button 
+        <motion.p
+          whileHover={{ translateX: 4 }}
+          transition={{ type: "spring", stiffness: 400 }}
+        >
+          © 2025 <span className={styles.footerAccent}>FarmConnect</span>. Empowering Local Agriculture.
+        </motion.p>
+        <motion.form
+          className={styles.contactForm}
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.6 },
+          }}
+          viewport={{ once: true }}
+        >
+          <motion.div
+            className={styles.inputWrapper}
+            whileHover={{ scale: 1.02 }}
+            transition={{ duration: 0.2 }}
+          >
+            <input
+              type="email"
+              placeholder="Your Email"
+              className={styles.formInput}
+              required
+            />
+          </motion.div>
+          <motion.div
+            className={styles.inputWrapper}
+            whileHover={{ scale: 1.02 }}
+            transition={{ duration: 0.2 }}
+          >
+            <textarea
+              placeholder="Your Message"
+              className={styles.formTextarea}
+              required
+            />
+          </motion.div>
+          <motion.button
             type="submit"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
             className={styles.submitBtn}
+            whileHover={{
+              scale: 1.03,
+              boxShadow: "0 6px 20px rgba(255, 213, 79, 0.3)",
+            }}
+            whileTap={{ scale: 0.98 }}
           >
             Send Message
           </motion.button>
-        </form>
+        </motion.form>
       </footer>
     </div>
   );
 };
 
-export default LandingPage;
+export default memo(LandingPage);
