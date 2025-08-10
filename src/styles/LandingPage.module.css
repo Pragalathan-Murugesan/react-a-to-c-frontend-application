@@ -1,7 +1,7 @@
 /* --- Root & Base --- */
 .landingPage {
   font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;
-  background-color: #f8f8f4;
+  background-color: #f5f8f4;
   color: #333;
   --primary-green: #2e7d32;
   --accent-green: #66bb6a;
@@ -105,13 +105,14 @@
   justify-content: center;
   background-image: radial-gradient(circle at 20% 50%, rgba(92, 107, 192, 0.1), transparent),
                     url('../assets/farming.jpg');
-  background-position: center;
+  background-position: center calc(50% + 40px); /* moved 10px lower */
   background-size: cover;
   background-repeat: no-repeat;
   position: relative;
   padding: 4rem 2rem;
   isolation: isolate;
 }
+
 
 .heroTitle {
   font-size: clamp(2.5rem, 6vw, 4.4rem);
@@ -139,7 +140,99 @@
   align-items: center;
   justify-content: center;
   z-index: 1200;
+}.productShowcase {
+  overflow: hidden;
+  width: 100%;
 }
+
+.marquee {
+  display: flex;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.marqueeContent {
+  display: flex;
+  animation: scrollRight 20s linear infinite;
+}
+
+.marqueeContent:hover {
+  animation-play-state: paused; /* stop on hover */
+}
+
+.productCard {
+  min-width: 180px;
+  max-width: 180px;
+  margin: 0 15px; /* gap between cards */
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.productCard img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+}
+
+.productInfo {
+  padding: 8px;
+  text-align: center;
+  position: relative;
+  top: -7px; /* Moves block upward */
+}
+
+
+@keyframes scrollRight {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.glassHeader {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 2px solid var(--accent-yellow);
+  transition: all 0.3s ease;
+}
+.glassHeader:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+.logoText {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+  font-size: 1.5rem;
+  color: #2e7d32;
+  animation: bounceIn 0.8s ease-out, glowPulse 2s infinite alternate;
+}
+
+@keyframes bounceIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  60% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes glowPulse {
+  0% { text-shadow: 0 0 5px #a5d6a7, 0 0 10px #81c784; }
+  100% { text-shadow: 0 0 15px #66bb6a, 0 0 30px #388e3c; }
+}
+
+.farmHeader {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #2d572c;
+  margin: 20px 0;
+  padding: 15px;
+  background: linear-gradient(to right, #f0f8f0, #e6ffe6);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+
 
 /* Logo as spinning loader */
 .logoLoader {
@@ -153,6 +246,32 @@
   100% {
     transform: rotate(360deg);
   }
+}
+
+/* Single Product Page - main image size */
+.woocommerce div.product div.images img {
+    max-width: 400px;   /* Adjust width */
+    height: auto;
+    margin: 0 auto;     /* Center the image */
+    display: block;
+}
+
+/* Shop / Category Page - product thumbnails */
+.woocommerce ul.products li.product img {
+    max-width: 250px;   /* Thumbnail size */
+    height: auto;
+    margin: 0 auto;
+    display: block;
+}
+
+/* Make sure on mobile it's still responsive */
+@media (max-width: 768px) {
+    .woocommerce div.product div.images img {
+        max-width: 80%; /* relative sizing for smaller screens */
+    }
+    .woocommerce ul.products li.product img {
+        max-width: 70%;
+    }
 }
 
 
@@ -305,10 +424,12 @@
     #d7f5e6 100%
   );
   text-align: center;
-  padding: 100px 24px 80px;
+  padding: 60px 24px 40px; /* reduced top & bottom padding */
   position: relative;
   overflow: hidden;
+  transform: translateY(-30px);
 }
+
 
 .flowSection::before {
   content: "";
@@ -549,9 +670,11 @@
   .heroTitle {
     font-size: 2.4rem;
   }
-  .heroSubtitle {
-    font-size: 1.2rem;
-  }
+.heroSubtitle {
+  font-size: 1.2rem;
+  color: #2e7d32; /* example: green shade */
+}
+
   .roleCards {
     flex-direction: column;
     align-items: center;
