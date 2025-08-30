@@ -15,8 +15,11 @@ import milkImage from "../assets/farm-milk.jpg";
 import fruitImage from "../assets/fresh-fruit.jpg";
 import vegitables from "../assets/vegetables-garden.jpg";
 import logo from "../assets/a-to-c_logo.png";
+import ApiEndpoints from "../api/ApiEndpoints";
+import { AuthApi } from "../api/AuthApi";
 import Loader from "../components/Loader";
-
+import { AppConstants } from "../constants/appConstants";
+import { storage } from "../utils/storage";
 const ROLES = [
   { title: "Farmer", icon: <FarmIcon fontSize="large" />, action: "Sell Your Products" },
   { title: "Customer", icon: <CartIcon fontSize="large" />, action: "Shop Fresh" },
@@ -38,25 +41,72 @@ const LandingPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [signInAnchorEl, setSignInAnchorEl] = useState<null | HTMLElement>(null);
   const [signUpAnchorEl, setSignUpAnchorEl] = useState<null | HTMLElement>(null);
-
   const navigate = useNavigate();
   const [stepsInViewRef, areStepsInView] = useInView({ triggerOnce: true, rootMargin: "-100px" });
+
+  const checkFarmerStatus = async () => {
+    try
+    {
+      const farmerEmailId = storage.getFarmerStatus();
+      if (farmerEmailId != null || farmerEmailId != undefined)
+      {
+        const response = await AuthApi.fetchFarmerStatus(ApiEndpoints.FARMER_STATUS, farmerEmailId);
+        if (response?.status == 200)
+        {
+          if (response.data.data == AppConstants.FARMER_PENDING_STATUS)
+          {
+            navigate("/farmer/verification");
+          } else if (response.data.data == AppConstants.FARMER_APPROVED_STATUS)
+          {
+            navigate("/farmer/login");
+          } else
+          {
+            navigate("/");
+          }
+        }
+      }
+    } catch (error: any)
+    {
+    }
+
+  };
+const checkExpiration = () => {
+  const expiredTime = Number(storage.getExpiredTime()); // seconds
+  const now = Date.now(); // ms
+  if (now >= expiredTime * 1000) {
+    navigate("/admin/login");
+  }
+};
 
   useEffect(() => {
     const timeout = setTimeout(() => setLoading(false), 1200);
     return () => clearTimeout(timeout);
   }, []);
+  useEffect(() => {
+    checkExpiration();
+    checkFarmerStatus();
+  }, []);
+
 
   const openSignInAuthMenu = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => setSignInAnchorEl(e.currentTarget),
     []
   );
-  const handleRoleClick = useCallback((role:string) => {
-        navigate("/farmer/login");
+  const handleRoleClick = useCallback((role: string) => {
+    navigate("/farmer/login");
   }, []);
 
   const closeSignInAuthMenu = useCallback(() => {
-        navigate("/farmer/login");
+    setSignInAnchorEl(null);
+  }, [navigate]);
+
+    const openFarmerSignInAuthMenu = useCallback(() => {
+    navigate("/farmer/login");
+    setSignInAnchorEl(null);
+  }, [navigate]);
+
+    const openCustomerSignInAuthMenu = useCallback(() => {
+    navigate("/farmer/login");
     setSignInAnchorEl(null);
   }, [navigate]);
 
@@ -65,6 +115,14 @@ const LandingPage: React.FC = () => {
     []
   );
   const closeSignUpAuthMenu = useCallback(() => {
+    setSignUpAnchorEl(null);
+  }, [navigate]);
+    const openFarmerSignUpAuthMenu = useCallback(() => {
+    navigate("/farmer/signup");
+    setSignUpAnchorEl(null);
+  }, [navigate]);
+
+      const openCustomerSignUpAuthMenu = useCallback(() => {
     navigate("/farmer/signup");
     setSignUpAnchorEl(null);
   }, [navigate]);
@@ -79,23 +137,22 @@ const LandingPage: React.FC = () => {
           <img src={logo} alt="FarmConnect Logo" className={styles.logoIcon} />
           {/* <span className={styles.logoText}>FarmConnect </span> */}
           <span className={styles.logoText}>Jeni👩 FarmConnect </span>
-
         </Link>
         <div className={styles.headerButtons}>
           <Button onClick={openSignInAuthMenu} variant="contained" className={styles.signInButton} endIcon={<DownArrow />}>
             Sign In
           </Button>
           <Menu anchorEl={signInAnchorEl} open={Boolean(signInAnchorEl)} onClose={closeSignInAuthMenu}>
-            <MenuItem onClick={closeSignInAuthMenu}>Farmer</MenuItem>
-            <MenuItem onClick={closeSignInAuthMenu}>Customer</MenuItem>
+            <MenuItem onClick={openFarmerSignInAuthMenu}>Farmer</MenuItem>
+            <MenuItem onClick={openCustomerSignInAuthMenu}>Customer</MenuItem>
           </Menu>
 
           <Button onClick={openSignUpAuthMenu} variant="outlined" className={styles.signUpButton} endIcon={<DownArrow />}>
             Sign Up
           </Button>
           <Menu anchorEl={signUpAnchorEl} open={Boolean(signUpAnchorEl)} onClose={closeSignUpAuthMenu}>
-            <MenuItem onClick={closeSignUpAuthMenu}>Farmer</MenuItem>
-            <MenuItem onClick={closeSignUpAuthMenu}>Customer</MenuItem>
+            <MenuItem onClick={openFarmerSignUpAuthMenu}>Farmer</MenuItem>
+            <MenuItem onClick={openCustomerSignUpAuthMenu}>Customer</MenuItem>
           </Menu>
         </div>
       </header>
@@ -107,7 +164,7 @@ const LandingPage: React.FC = () => {
             Fresh from <span className={styles.highlight}>Farm</span> to Your <span className={styles.highlight}>Doorstep</span>
           </motion.h1>
           <p className={styles.heroSubtitle}>
-           Bringing farmers and consumers together for fresher, greener produce 🌱</p>
+            Bringing farmers and consumers together for fresher, greener produce 🌱</p>
           {/* <div className={styles.roleCards}>
             {ROLES.map((role, index) => (
               <motion.div key={index} className={styles.roleCard} whileHover={{ y: -6 }}>
@@ -118,36 +175,36 @@ const LandingPage: React.FC = () => {
             ))}
           </div> */}
           <div className={styles.roleCards}>
-  {ROLES.map((role, index) => (
-    <motion.div
-      key={index}
-      className={styles.roleCard}
-      whileHover={{ y: -6 }}
-      onClick={() => handleRoleClick(role.title)}
-    >
-      {role.icon}
-      <h3>{role.title}</h3>
-      <button
-        className={styles.cardButton}
-        onClick={(e) => {
-          e.stopPropagation();
-          handleRoleClick(role.title);
-        }}
-      >
-        {role.action}
-      </button>
-    </motion.div>
-  ))}
-</div>
+            {ROLES.map((role, index) => (
+              <motion.div
+                key={index}
+                className={styles.roleCard}
+                whileHover={{ y: -6 }}
+                onClick={() => handleRoleClick(role.title)}
+              >
+                {role.icon}
+                <h3>{role.title}</h3>
+                <button
+                  className={styles.cardButton}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRoleClick(role.title);
+                  }}
+                >
+                  {role.action}
+                </button>
+              </motion.div>
+            ))}
+          </div>
 
         </div>
       </section>
 
       {/* Product Showcase */}
       <section className={styles.productShowcase}>
-  <p className={styles.farmHeader}>
-      Direct from farmers. Quality you can trust.
-    </p>
+        <p className={styles.farmHeader}>
+          Direct from farmers. Quality you can trust.
+        </p>
 
         <div className={styles.marquee}>
           <div className={styles.marqueeContent}>

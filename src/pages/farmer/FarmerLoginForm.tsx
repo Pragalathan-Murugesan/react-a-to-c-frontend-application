@@ -1,34 +1,133 @@
-import React, { useEffect, useState, memo } from "react";
+import React, { useEffect, useState, useCallback, useRef, memo } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
 import styles from "../../styles/farmer/FarmerLoginForm.module.css";
 import loginBg from "../../assets/farmerImage.png";
 import Loader from "../../components/Loader";
 import logo from "../../assets/a-to-c_logo.png";
-import CircularProgress from "@mui/material/CircularProgress"; // Material UI loader
-
-// Material UI Icons
+import CircularProgress from "@mui/material/CircularProgress";
+import ApiEndpoints from "../../api/ApiEndpoints";
+import { AuthApi } from "../../api/AuthApi";
+import { toast } from "react-toastify";
 import EmailIcon from "@mui/icons-material/Email";
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-
+import { storage } from "../../utils/storage";
+import { AppConstants } from "../../constants/appConstants";
 const FarmerLoginPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [buttonLoading, setButtonLoading] = useState(false);
+  const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
+  const [form, setForm] = useState({ emailId: "", password: "" });
+
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-const [buttonLoading, setButtonLoading] = useState(false);
+
+ const checkExpiration = () => {
+  const expiredTime = Number(storage.getExpiredTime()); // seconds
+  const now = Date.now(); // ms
+
+  if (now >= expiredTime * 1000) {
+    navigate("/admin/login");
+  }
+};
 
   useEffect(() => {
-    const timeout = setTimeout(() => setLoading(false), 2000);
+    const timeout = setTimeout(() => setLoading(false), 1000);
     return () => clearTimeout(timeout);
+
   }, []);
 
+  useEffect(() => {
+    checkExpiration();
+  }, []);
   if (loading) return <Loader />;
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+
+
+  const validateForm = () => {
+    let errors: { [key: string]: string } = {};
+
+    if (!form.emailId.trim())
+    {
+      errors.email = "Email is required";
+    } else if (!/\S+@\S+\.\S+/.test(form.emailId))
+    {
+      errors.email = "Invalid email address";
+    }
+
+    if (!form.password.trim())
+    {
+      errors.password = "Password is required";
+    }
+
+    setFormErrors(errors);
+    return errors;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const errors = validateForm();
+
+    if (Object.keys(errors).length > 0)
+    {
+      // Focus first invalid input
+      if (errors.email)
+      {
+        emailRef.current?.focus();
+      } else if (errors.password)
+      {
+        passwordRef.current?.focus();
+      }
+      return;
+    }
+    setButtonLoading(true);
+    try
+    {
+      const response = await AuthApi.login(ApiEndpoints.LOGIN, form.emailId, form.password);
+      if (response?.status == 200)
+      {
+        console.log("responselogin " + response.data.data.status)
+        storage.setToken(response.data.data.token)
+        storage.setEmail(response.data.data.emailId)
+        storage.setExpiredTime(response.data.data.expiredTime)
+        storage.setFarmerStatus(form.emailId)
+        setButtonLoading(false);
+        if (response.data.data.status == AppConstants.FARMER_PENDING_STATUS)
+        {
+          navigate("/farmer/verification");
+        } else if (response.data.data.status == AppConstants.FARMER_APPROVED_STATUS)
+        {
+          navigate("/farmer/dashboard");
+        } else if (response.data.data.status == AppConstants.FARMER_REJECTED_STATUS)
+        {
+          navigate("/");
+        }
+      } else
+      {
+        setButtonLoading(false);
+      }
+    } catch (error: any)
+    {
+      setButtonLoading(false);
+      toast.error(error.message || "Signup failed");
+    }
+  };
+
+  const renderError = (field: string) =>
+    formErrors[field] && (
+      <span className={styles.error}>{formErrors[field]}</span>
+    );
 
   return (
     <div className={styles.loginPage}>
-      {/* LEFT: Form */}
       <motion.div
         className={styles.loginRight}
         initial={{ x: -50, opacity: 0 }}
@@ -43,20 +142,37 @@ const [buttonLoading, setButtonLoading] = useState(false);
 
         <h2 className={styles.title}>Welcome Back, Farmer</h2>
 
-        <form className={styles.form}>
-          {/* Email with Icon */}
+        <form className={styles.form} onSubmit={handleSubmit}>
+          {/* Email Field */}
+          <label className={styles.fieldLabel}>
+            Email Address <span style={{ color: "red" }}>*</span>
+          </label>
           <div className={styles.inputGroup}>
             <EmailIcon className={styles.icon} />
-            <input type="email" placeholder="Email Address" required />
+            <input
+              ref={emailRef}
+              type="emailId"
+              name="emailId"
+              placeholder="Enter your emailId"
+              value={form.emailId}
+              onChange={handleChange}
+            />
           </div>
+          {renderError("emailId")}
 
-          {/* Password with Show/Hide Toggle */}
+          {/* Password Field */}
+          <label className={styles.fieldLabel}>
+            Password <span style={{ color: "red" }}>*</span>
+          </label>
           <div className={styles.inputGroup}>
             <LockIcon className={styles.icon} />
             <input
+              ref={passwordRef}
               type={showPassword ? "text" : "password"}
-              placeholder="Password"
-              required
+              name="password"
+              placeholder="Enter your password"
+              value={form.password}
+              onChange={handleChange}
               style={{ flex: 1 }}
             />
             <button
@@ -72,20 +188,22 @@ const [buttonLoading, setButtonLoading] = useState(false);
               {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
             </button>
           </div>
+          {renderError("password")}
 
+          {/* Submit Button */}
           <motion.button
             type="submit"
             className={styles.loginButton}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            disabled={buttonLoading}
           >
-           {buttonLoading ? (
-      <CircularProgress size={27} sx={{ color: "blue" }} />
-    ) : (
-      "Sign In"
-    )}
-      </motion.button>
-
+            {buttonLoading ? (
+              <CircularProgress size={27} sx={{ color: "blue" }} />
+            ) : (
+              "Sign In"
+            )}
+          </motion.button>
         </form>
 
         <p className={styles.signupRedirect}>
@@ -99,7 +217,6 @@ const [buttonLoading, setButtonLoading] = useState(false);
         </p>
       </motion.div>
 
-      {/* RIGHT: Background image */}
       <div className={styles.loginLeft}>
         <motion.img
           src={loginBg}
@@ -113,4 +230,5 @@ const [buttonLoading, setButtonLoading] = useState(false);
     </div>
   );
 };
-export default React.memo(FarmerLoginPage);
+
+export default memo(FarmerLoginPage);

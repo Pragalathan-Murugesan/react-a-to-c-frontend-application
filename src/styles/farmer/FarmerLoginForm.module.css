@@ -21,6 +21,7 @@
   align-items: center;
   border: 1px solid #c8e6c9;
   border-radius: 0.75rem;
+  margin-top: -13px;
   padding: 0.8rem;
   background: #fff;
 }
@@ -35,6 +36,7 @@
   flex: 1;
   border: none;
   outline: none;
+
   font-size: 1rem;
   background: transparent;
 }
@@ -133,7 +135,18 @@
 .signupLink:hover {
   color: #1b5e20;
 }
-
+.error {
+  color: red;
+  font-size: 0.85rem;
+  margin-top: -13px;
+  font-weight: 500;
+  display: block;
+}
+.fieldLabel {
+  font-weight: 500;
+  display: block;
+  margin-bottom: 1px;
+}
 /* Responsive */
 @media (max-width: 768px) {
   .loginPage {

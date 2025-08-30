@@ -1,10 +1,11 @@
-import React, { useState, useMemo, memo } from "react";
+import React, { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import styles from "../../styles/farmer/FarmerSignupForm.module.css";
 import farmerImage from "../../assets/farmerImage.png";
 import { useNavigate, Link } from "react-router-dom";
-import CircularProgress from "@mui/material/CircularProgress"; // Material UI loader
-// Material Icons
+import CircularProgress from "@mui/material/CircularProgress";
+import ApiEndpoints from "../../api/ApiEndpoints";
+import { AuthApi } from "../../api/AuthApi";
 import PersonIcon from "@mui/icons-material/Person";
 import EmailIcon from "@mui/icons-material/Email";
 import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
@@ -14,14 +15,17 @@ import AgricultureIcon from "@mui/icons-material/Agriculture";
 import logo from "../../assets/a-to-c_logo.png";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-
+import { toast } from "react-toastify";
+import VerificationStatus from "./VerificationStatus";
+import { storage } from "../../utils/storage";
+import { AppConstants } from "../../constants/appConstants";
 const FarmerSignupForm: React.FC = () => {
   const navigate = useNavigate();
-
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
     emailId: "",
+    role: "FARMER",
     mobileNumber: "",
     password: "",
     age: "",
@@ -30,6 +34,7 @@ const FarmerSignupForm: React.FC = () => {
     addressProofImageUrl: null,
     geoStromFarmingLandImageUrl: null,
   });
+  const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
   const [showPassword, setShowPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
 
@@ -44,22 +49,105 @@ const FarmerSignupForm: React.FC = () => {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
-    const { name, type } = e.target;
-    const value =
-      type === "file"
-        ? (e.target as HTMLInputElement).files?.[0] ?? null
-        : e.target.value;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const { name, type, value, files } = e.target as HTMLInputElement;
+
+    if (type === "file" && files && files[0])
+    {
+      setForm(prev => ({
+        ...prev,
+        [name]: files[0]
+      }));
+    } else
+    {
+      setForm(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
+
+    setFormErrors(prev => ({
+      ...prev,
+      [name]: value ? "" : prev[name]
+    }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Form submitted:", form);
+
+    const errors: { [key: string]: string } = {};
+    if (!form.firstName.trim()) errors.firstName = "First name is required";
+    if (!form.lastName.trim()) errors.lastName = "Last name is required";
+    if (!form.emailId.trim()) errors.emailId = "Email is required";
+    if (!/^\d{10}$/.test(form.mobileNumber.trim()))
+    {
+      errors.mobileNumber = "Mobile number must be exactly 10 digits";
+    }
+    if (!form.mobileNumber.trim()) errors.mobileNumber = "Mobile number is required";
+    if (!form.password.trim()) errors.password = "Password is required";
+    if (!form.age) errors.age = "Age is required";
+    if (!form.age || isNaN(Number(form.age)) || Number(form.age) <= 0)
+    {
+      errors.age = "Age must be a number greater than 0";
+    }
+    if (!form.farmerType) errors.farmerType = "Farmer type is required";
+    if (!form.pattaOrChittaImageUrl) errors.pattaOrChittaImageUrl = "Patta/Chitta image is required";
+    if (!form.addressProofImageUrl) errors.addressProofImageUrl = "Address proof is required";
+    if (!form.geoStromFarmingLandImageUrl) errors.geoStromFarmingLandImageUrl = "Geo-Strom image is required";
+
+    setFormErrors(errors);
+
+    if (Object.keys(errors).length > 0)
+    {
+      const firstErrorField = Object.keys(errors)[0];
+      const el = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement;
+      if (el)
+      {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.focus();
+      }
+      return;
+    }
+
+    const formData = new FormData();
+    Object.entries(form).forEach(([key, value]) => {
+      if (value !== null && value !== undefined)
+      {
+        formData.append(key, value as Blob | string);
+      }
+    });
+
+    setButtonLoading(true);
+    try
+    {
+      const farmerStatus = await AuthApi.fetchFarmerStatus(ApiEndpoints.FARMER_STATUS, form.emailId);
+      if (farmerStatus?.status === 200)
+      {
+        const status = farmerStatus.data.ata;
+        if (status === AppConstants.FARMER_PENDING_STATUS)
+        {
+          navigate("/farmer/verification");
+        }
+      } else
+      {
+        const response = await AuthApi.signUp(ApiEndpoints.SIGNUP, formData);
+        storage.setFarmerStatus(form.emailId)
+        console.log("data " + response?.data)
+        setButtonLoading(false);
+        navigate("/farmer/verification");
+      }
+    } catch (error: any)
+    {
+      setButtonLoading(false);
+      toast.error(error.message || "Signup failed");
+    }
   };
+
+
+  const renderError = (field: string) =>
+    formErrors[field] && <span className={styles.error}>{formErrors[field]}</span>;
 
   return (
     <div className={styles.container}>
-      {/* Left Side: Form */}
       <div className={styles.formSection}>
         <div className={styles.logoWrapper}>
           <Link to="/">
@@ -67,61 +155,97 @@ const FarmerSignupForm: React.FC = () => {
           </Link>
         </div>
         <form onSubmit={handleSubmit} className={styles.form}>
+          {/* First Name */}
+          <label className={styles.fieldLabel}>
+            First Name <span className={styles.required}>*</span>
+          </label>
           <div className={styles.inputGroup}>
             <PersonIcon className={styles.icon} />
             <input
+              placeholder="Enter your first name"
               name="firstName"
               type="text"
-              placeholder="First Name"
-              required
+              value={form.firstName}
               onChange={handleChange}
             />
           </div>
+          {renderError("firstName")}
 
+          {/* Last Name */}
+          <label className={styles.fieldLabel}>
+            Last Name <span className={styles.required}>*</span>
+          </label>
           <div className={styles.inputGroup}>
             <PersonIcon className={styles.icon} />
             <input
               name="lastName"
+              placeholder="Enter your last name"
               type="text"
-              placeholder="Last Name"
-              required
+              value={form.lastName}
               onChange={handleChange}
             />
           </div>
+          {renderError("lastName")}
 
+          {/* Email */}
+          <label className={styles.fieldLabel}>
+            Email <span className={styles.required}>*</span>
+          </label>
           <div className={styles.inputGroup}>
             <EmailIcon className={styles.icon} />
             <input
               name="emailId"
               type="email"
-              placeholder="Email"
-              required
-              pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.com$"
-              title="Please enter a valid .com email address"
+              placeholder="Enter your email"
+              value={form.emailId}
               onChange={handleChange}
             />
           </div>
+          {renderError("emailId")}
 
-
+          {/* Mobile */}
+          <label className={styles.fieldLabel}>
+            Mobile Number <span className={styles.required}>*</span>
+          </label>
           <div className={styles.inputGroup}>
             <PhoneAndroidIcon className={styles.icon} />
             <input
               name="mobileNumber"
+              placeholder="Enter your mobile number"
               type="text"
-              placeholder="Mobile Number"
-              pattern="\d{10}"
-              required
+              maxLength={10}
+              pattern="\d*"
+              onKeyDown={(e) => {
+                const allowedKeys = [
+                  "Backspace", "Delete", "Tab", "Escape", "Enter",
+                  "ArrowLeft", "ArrowRight", "Home", "End"
+                ];
+
+                if (allowedKeys.includes(e.key)) return;
+
+                if (!/^\d$/.test(e.key))
+                {
+                  e.preventDefault();
+                }
+              }}
+              inputMode="numeric"
+              value={form.mobileNumber}
               onChange={handleChange}
             />
           </div>
+          {renderError("mobileNumber")}
 
+          {/* Password */}
+          <label className={styles.fieldLabel}>
+            Password <span className={styles.required}>*</span>
+          </label>
           <div className={`${styles.inputGroup} ${styles.small}`}>
             <LockIcon className={styles.icon} />
             <input
               name="password"
+              placeholder="Enter your password"
               type={showPassword ? "text" : "password"}
-              placeholder="Password"
-              required
+              value={form.password}
               onChange={handleChange}
               style={{ flex: 1 }}
             />
@@ -138,60 +262,76 @@ const FarmerSignupForm: React.FC = () => {
               {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
             </button>
           </div>
+          {renderError("password")}
 
+          {/* Age */}
+          <label className={styles.fieldLabel}>
+            Age <span className={styles.required}>*</span>
+          </label>
           <div className={styles.inputGroup}>
             <CakeIcon className={styles.icon} />
             <input
               name="age"
+              placeholder="Enter your age"
               type="number"
-              placeholder="Age"
-              required
+              value={form.age}
               onChange={handleChange}
             />
           </div>
+          {renderError("age")}
 
-          <label className={styles.fileUpload}>
-            Patta/Chitta Image
+          {/* File Uploads */}
+          <label className={styles.fieldLabel}>
+            Patta/Chitta Image <span className={styles.required}>*</span>
+          </label>
+          <div className={styles.inputGroup}>
             <input
               type="file"
               name="pattaOrChittaImageUrl"
               accept="image/*"
-              required
               onChange={handleChange}
             />
-          </label>
+          </div>
+          {renderError("pattaOrChittaImageUrl")}
 
-          <label className={styles.fileUpload}>
-            Address Proof
+          <label className={styles.fieldLabel}>
+            Address Proof <span className={styles.required}>*</span>
+          </label>
+          <div className={styles.inputGroup}>
             <input
               type="file"
               name="addressProofImageUrl"
               accept="image/*"
-              required
               onChange={handleChange}
             />
-          </label>
+          </div>
+          {renderError("addressProofImageUrl")}
 
-          <label className={styles.fileUpload}>
-            Geo-Strom Land Image
+          <label className={styles.fieldLabel}>
+            Geo-Strom Land Image <span className={styles.required}>*</span>
+          </label>
+          <div className={styles.inputGroup}>
             <input
               type="file"
               name="geoStromFarmingLandImageUrl"
               accept="image/*"
-              required
               onChange={handleChange}
             />
-          </label>
+          </div>
+          {renderError("geoStromFarmingLandImageUrl")}
 
+          {/* Farmer Type */}
+          <label className={styles.fieldLabel}>
+            Farmer Type <span className={styles.required}>*</span>
+          </label>
           <div className={styles.inputGroup}>
             <AgricultureIcon className={styles.icon} />
             <select
               name="farmerType"
               value={form.farmerType}
-              required
               onChange={handleChange}
             >
-              <option value="">Farmer Type</option>
+              <option value="">Select Farmer Type</option>
               {farmerTypeOptions.map(({ label, value }) => (
                 <option key={value} value={value}>
                   {label}
@@ -199,22 +339,23 @@ const FarmerSignupForm: React.FC = () => {
               ))}
             </select>
           </div>
+          {renderError("farmerType")}
 
+          {/* Submit Button */}
           <motion.button
             type="submit"
             whileHover={{ scale: 1.05 }}
-            onClick={(e) => {
-              e.preventDefault();
-              setButtonLoading(true);
-            }} whileTap={{ scale: 0.97 }}
+            whileTap={{ scale: 0.97 }}
             className={styles.submitButton}
-          > {buttonLoading ? (
-            <CircularProgress size={27} sx={{ color: "blue" }} />
-          ) : (
-            "Sign Up"
-          )}
+          >
+            {buttonLoading ? (
+              <CircularProgress size={27} sx={{ color: "blue" }} />
+            ) : (
+              "Sign Up"
+            )}
           </motion.button>
         </form>
+
         <p className={styles.signupRedirect}>
           Already have an account?{" "}
           <span
@@ -224,9 +365,10 @@ const FarmerSignupForm: React.FC = () => {
             Login
           </span>
         </p>
+
       </div>
 
-      {/* Right Side: Animated Image */}
+      {/* Right Side Image */}
       <motion.div
         className={styles.imageSection}
         initial={{ scale: 1 }}
