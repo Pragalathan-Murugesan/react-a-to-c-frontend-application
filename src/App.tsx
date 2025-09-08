@@ -10,10 +10,12 @@ import FarmerDashboard from "./pages/farmer/FarmerDashboard ";
 import VerificationStatus from "./pages/farmer/VerificationStatus";
 import AdminLogin from "./pages/admin/AdminLogin";
 import Layout from "./pages/admin/Layout";
-
+import SignupPage from "./pages/customer/SignupPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import { storage } from "./utils/storage";
+import SignInPage from "./pages/customer/SignIn";
 
+import DashboardPage from "./pages/customer/DashboardPage";
 function App() {
 
   // const navigate = useNavigate();
@@ -48,6 +50,10 @@ function App() {
         <Route path="/farmer/verification" element={<VerificationStatus />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/customer/signup" element={<SignupPage />} />
+        <Route path="/customer/signin" element={<SignInPage />} />
+        <Route path="/customer/dashboard" element={<DashboardPage />} />
+
 
         {/* Add more routes as needed */}
       </Routes>

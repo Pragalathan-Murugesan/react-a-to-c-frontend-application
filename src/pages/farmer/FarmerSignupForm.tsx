@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import styles from "../../styles/farmer/FarmerSignupForm.module.css";
 import farmerImage from "../../assets/farmerImage.png";
@@ -19,13 +19,19 @@ import { toast } from "react-toastify";
 import VerificationStatus from "./VerificationStatus";
 import { storage } from "../../utils/storage";
 import { AppConstants } from "../../constants/appConstants";
+
+
+type LocationType = {
+  lat: number | null;
+  lng: number | null;
+};
 const FarmerSignupForm: React.FC = () => {
   const navigate = useNavigate();
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
     emailId: "",
-    role: "FARMER",
+    role: ApiEndpoints.FARMER,
     mobileNumber: "",
     password: "",
     age: "",
@@ -37,6 +43,7 @@ const FarmerSignupForm: React.FC = () => {
   const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
   const [showPassword, setShowPassword] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
+  const [location, setLocation] = useState<LocationType>({ lat: null, lng: null });
 
   const farmerTypeOptions = useMemo(
     () => [
@@ -45,6 +52,40 @@ const FarmerSignupForm: React.FC = () => {
     ],
     []
   );
+
+  const checkExpiration = () => {
+    const expiredTime = Number(storage.getExpiredTime()); // seconds
+    const role = storage.getRole();
+      const now = Date.now(); // ms
+      if (role !== null || role !== undefined) {
+      if (role === AppConstants.FARMER)
+      {
+        if ( now < expiredTime * 1000){
+          navigate(AppConstants.FARMER_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.ADMIN)
+      {
+        if (now < expiredTime * 1000)
+        {
+          navigate(AppConstants.ADMIN_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.CUSTOMER){
+   } else if (role === AppConstants.CUSTOMER){
+        if (now < expiredTime * 1000){
+        navigate(AppConstants.CUSTOMER_LOGIN_ENDPOINT);
+        }else{
+        navigate(AppConstants.CUSTOMER_DASHBOARD_ENDPOINT);
+        }
+      }
+       }else{
+         storage.clearAll()
+          navigate(AppConstants.FARMER_SIGNUP_ENDPOINT);
+        }
+  };
+
+  useEffect(() => {
+    checkExpiration();
+  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -119,22 +160,22 @@ const FarmerSignupForm: React.FC = () => {
     setButtonLoading(true);
     try
     {
-      const farmerStatus = await AuthApi.fetchFarmerStatus(ApiEndpoints.FARMER_STATUS, form.emailId);
-      if (farmerStatus?.status === 200)
-      {
-        const status = farmerStatus.data.ata;
-        if (status === AppConstants.FARMER_PENDING_STATUS)
-        {
-          navigate("/farmer/verification");
-        }
-      } else
-      {
+      // const farmerStatus = await AuthApi.fetchFarmerStatus(ApiEndpoints.FARMER_STATUS, form.emailId);
+      // if (farmerStatus?.status === 200){
+      //   const status = farmerStatus.data.ata;
+      //   if (status === AppConstants.FARMER_PENDING_STATUS)
+      //   {
+      //   navigate(AppConstants.FARMER_VERIFICATION_ENDPOINT);
+      //   }
+      // } else{
         const response = await AuthApi.signUp(ApiEndpoints.SIGNUP, formData);
+        storage.clearAll();
         storage.setFarmerStatus(form.emailId)
-        console.log("data " + response?.data)
+        storage.setRole(AppConstants.FARMER);
         setButtonLoading(false);
-        navigate("/farmer/verification");
-      }
+        toast.success("Farmer signUp successful!");
+        navigate(AppConstants.FARMER_VERIFICATION_ENDPOINT);
+      // }
     } catch (error: any)
     {
       setButtonLoading(false);

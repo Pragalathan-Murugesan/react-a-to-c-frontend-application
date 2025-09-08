@@ -25,11 +25,15 @@ getEmail(): string | null {
   setToken(token: string) {
     localStorage.setItem(AppConstants.TOKEN_KEY, token);
   },
-
+setRole(role: string) {
+    localStorage.setItem(AppConstants.ROLE, role);
+  },
   getToken(): string | null {
     return localStorage.getItem(AppConstants.TOKEN_KEY);
   },
-
+  getRole(): string | null {
+    return localStorage.getItem(AppConstants.ROLE);
+  },
   removeToken() {
     localStorage.removeItem(AppConstants.TOKEN_KEY);
   },

@@ -1,0 +1,22 @@
+.side {
+  background: white;
+  padding: 12px;
+  border-radius:12px;
+  box-shadow: 0 2px 12px rgba(15,23,42,0.06);
+}
+.side ul {
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+.side li {
+  padding:10px 8px;
+  border-radius:6px;
+  margin-bottom:6px;
+}
+.side li a {
+  color: #111;
+}
+.side li:hover {
+  background:#f3f4f6;
+}

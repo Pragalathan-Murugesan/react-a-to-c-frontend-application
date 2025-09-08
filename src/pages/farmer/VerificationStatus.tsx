@@ -60,7 +60,7 @@ const VerificationStatus: React.FC = () => {
       const farmerEmailId = storage.getFarmerStatus();
       if (farmerEmailId != null && farmerEmailId != undefined)
       {
-        const response = await AuthApi.fetchFarmerStatus(ApiEndpoints.FARMER_STATUS, farmerEmailId);
+        const response = await AuthApi.fetchFarmerStatus(ApiEndpoints.FARMER_STATUS, farmerEmailId,ApiEndpoints.FARMER);
         if (response?.status === 200)
         {
           const status = response.data.data;
@@ -69,12 +69,12 @@ const VerificationStatus: React.FC = () => {
           {
             setCurrentStep(2);
             setCurrentLine(1);
-            navigate("/farmer/verification");
+            navigate(AppConstants.FARMER_VERIFICATION_ENDPOINT);
           } else if (status === AppConstants.FARMER_APPROVED_STATUS)
           {
             setCurrentStep(3);
             setCurrentLine(2);
-            // navigate("/farmer/login");
+            navigate(AppConstants.FARMER_LOGIN_ENDPOINT);
           } else
           {
             setCurrentStep(1);

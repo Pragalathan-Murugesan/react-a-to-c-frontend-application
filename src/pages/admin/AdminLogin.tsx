@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState, useCallback, useRef, memo } from "react";
 import styles from "../../styles/admin/AdminLogin.module.css";
 import { useNavigate, Link } from "react-router-dom";
 import logo from "../../assets/a-to-c_logo.png";
@@ -19,6 +19,40 @@ const AdminLogin: React.FC = () => {
 
   const navigate = useNavigate();
 
+
+  const checkExpiration = () => {
+    const expiredTime = Number(storage.getExpiredTime()); 
+    const role = storage.getRole();
+      const now = Date.now(); // ms
+      if (role !== null || role !== undefined) {
+      if (role === AppConstants.FARMER)
+      {
+        if ( now < expiredTime * 1000){
+          navigate(AppConstants.FARMER_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.ADMIN)
+      {
+        if (now < expiredTime * 1000)
+        {
+          navigate(AppConstants.ADMIN_DASHBOARD_ENDPOINT);
+        }
+        } else if (role === AppConstants.CUSTOMER){
+            if (now < expiredTime * 1000){
+            navigate(AppConstants.CUSTOMER_LOGIN_ENDPOINT);
+            }else{
+            navigate(AppConstants.CUSTOMER_DASHBOARD_ENDPOINT);
+          }
+          
+         }
+       }else{
+         storage.clearAll()
+          navigate(AppConstants.FARMER_SIGNUP_ENDPOINT);
+        }
+  };
+
+  useEffect(() => {
+    checkExpiration();
+  }, []);
   // Handle static pre-password check
   const handleGateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,7 +61,7 @@ const AdminLogin: React.FC = () => {
       setIsUnlocked(true);
     } else
     {
-      alert("Invalid access password!");
+      toast.error("Invalid access password!");
     }
   };
 
@@ -37,22 +71,27 @@ const AdminLogin: React.FC = () => {
 
     if (!email.trim())
     {
-      alert("Email is required!");
+      toast.error("Email is required!");
       return;
     }
 
     if (!password.trim())
     {
-      alert("Password is required!");
+      toast.error("Password is required!");
       return;
     }
 
-    try{
-      const response = await AuthApi.login(ApiEndpoints.ADMIN_LOGIN, email, password);
-              storage.setToken(response?.data.data.token)
-              storage.setExpiredTime(response?.data.data.expiredTime)
-      navigate("/admin/dashboard");
-    } catch (error: any){
+    try
+    {
+      const response = await AuthApi.login(ApiEndpoints.ADMIN_LOGIN, email, password,ApiEndpoints.ADMIN);
+      storage.clearAll();
+      storage.setToken(response?.data.data.token)
+      storage.setExpiredTime(response?.data.data.expiredTime)
+      storage.setRole(AppConstants.ADMIN);
+      toast.success("Admin login Successfully");
+      navigate(AppConstants.ADMIN_DASHBOARD_ENDPOINT);
+    } catch (error: any)
+    {
       toast.error(error.message || "Signup failed");
     }
   };

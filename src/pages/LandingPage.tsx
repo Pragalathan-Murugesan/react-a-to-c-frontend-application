@@ -20,9 +20,11 @@ import { AuthApi } from "../api/AuthApi";
 import Loader from "../components/Loader";
 import { AppConstants } from "../constants/appConstants";
 import { storage } from "../utils/storage";
+
 const ROLES = [
-  { title: "Farmer", icon: <FarmIcon fontSize="large" />, action: "Sell Your Products" },
-  { title: "Customer", icon: <CartIcon fontSize="large" />, action: "Shop Fresh" },
+  { title: AppConstants.FARMER, icon: <FarmIcon fontSize="large" />, action: "Sell Your Products" },
+  { title: AppConstants.CUSTOMER, icon: <CartIcon fontSize="large" />, action: "Shop Fresh" },
+  { title: AppConstants.ADMIN, icon: <CartIcon fontSize="large" />, action: "Admin" },
 ];
 
 const STEPS = [
@@ -35,7 +37,7 @@ const STEPS = [
 const IMAGES = [milkImage, fruitImage, vegitables];
 
 const getProductType = (index: number) =>
-  ["Milk", "Poultry", "Fruits", "Vegetables"][index % 4];
+  ["Milk", "Fruits", "Vegetables"][index % 3];
 
 const LandingPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -50,18 +52,23 @@ const LandingPage: React.FC = () => {
       const farmerEmailId = storage.getFarmerStatus();
       if (farmerEmailId != null || farmerEmailId != undefined)
       {
-        const response = await AuthApi.fetchFarmerStatus(ApiEndpoints.FARMER_STATUS, farmerEmailId);
+        const response = await AuthApi.fetchFarmerStatus(ApiEndpoints.FARMER_STATUS, farmerEmailId,ApiEndpoints.FARMER);
         if (response?.status == 200)
         {
           if (response.data.data == AppConstants.FARMER_PENDING_STATUS)
           {
-            navigate("/farmer/verification");
-          } else if (response.data.data == AppConstants.FARMER_APPROVED_STATUS)
-          {
-            navigate("/farmer/login");
+            navigate(AppConstants.FARMER_VERIFICATION_ENDPOINT);
+          } else if (response.data.data == AppConstants.FARMER_APPROVED_STATUS){
+                const expiredTime = Number(storage.getExpiredTime()); // seconds
+                const now = Math.floor(Date.now() / 1000);
+                  if ( now < expiredTime){
+          navigate(AppConstants.FARMER_DASHBOARD_ENDPOINT);
+        }else{
+        navigate(AppConstants.LANDING);
+        }
           } else
           {
-            navigate("/");
+            navigate(AppConstants.LANDING);
           }
         }
       }
@@ -70,13 +77,34 @@ const LandingPage: React.FC = () => {
     }
 
   };
-const checkExpiration = () => {
-  const expiredTime = Number(storage.getExpiredTime()); // seconds
-  const now = Date.now(); // ms
-  if (now >= expiredTime * 1000) {
-    navigate("/admin/login");
-  }
-};
+  
+  const checkExpiration = () => {
+    const expiredTime = Number(storage.getExpiredTime()); // seconds
+    const role = storage.getRole();
+const now = Math.floor(Date.now() / 1000);
+    console.log("expiredTime "+expiredTime+" "+now+role)
+      if (role !== null || role !== undefined) {
+      if (role === AppConstants.FARMER)
+      {
+        if ( now < expiredTime){
+          navigate(AppConstants.FARMER_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.ADMIN)
+      {
+        if (now < expiredTime)
+        {
+          navigate(AppConstants.ADMIN_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.CUSTOMER){
+        if (now < expiredTime ){  
+        navigate(AppConstants.CUSTOMER_DASHBOARD_ENDPOINT);
+        }
+      }
+       }else{
+         storage.clearAll()
+          navigate(AppConstants.FARMER_SIGNUP_ENDPOINT);
+        }
+  };
 
   useEffect(() => {
     const timeout = setTimeout(() => setLoading(false), 1200);
@@ -93,20 +121,27 @@ const checkExpiration = () => {
     []
   );
   const handleRoleClick = useCallback((role: string) => {
-    navigate("/farmer/login");
+    if (role === AppConstants.ADMIN){
+      navigate(AppConstants.ADMIN_LOGIN_ENDPOINT);
+    } else if (role === AppConstants.FARMER){
+      navigate(AppConstants.FARMER_LOGIN_ENDPOINT);
+    } else if (role === AppConstants.CUSTOMER){
+      navigate(AppConstants.CUSTOMER_LOGIN_ENDPOINT);
+    }
+
   }, []);
 
   const closeSignInAuthMenu = useCallback(() => {
     setSignInAnchorEl(null);
   }, [navigate]);
 
-    const openFarmerSignInAuthMenu = useCallback(() => {
-    navigate("/farmer/login");
+  const openFarmerSignInAuthMenu = useCallback(() => {
+    navigate(AppConstants.FARMER_LOGIN_ENDPOINT);
     setSignInAnchorEl(null);
   }, [navigate]);
 
-    const openCustomerSignInAuthMenu = useCallback(() => {
-    navigate("/farmer/login");
+  const openCustomerSignInAuthMenu = useCallback(() => {
+    navigate(AppConstants.CUSTOMER_LOGIN_ENDPOINT);
     setSignInAnchorEl(null);
   }, [navigate]);
 
@@ -117,13 +152,13 @@ const checkExpiration = () => {
   const closeSignUpAuthMenu = useCallback(() => {
     setSignUpAnchorEl(null);
   }, [navigate]);
-    const openFarmerSignUpAuthMenu = useCallback(() => {
-    navigate("/farmer/signup");
+  const openFarmerSignUpAuthMenu = useCallback(() => {
+    navigate(AppConstants.FARMER_SIGNUP_ENDPOINT);
     setSignUpAnchorEl(null);
   }, [navigate]);
 
-      const openCustomerSignUpAuthMenu = useCallback(() => {
-    navigate("/farmer/signup");
+  const openCustomerSignUpAuthMenu = useCallback(() => {
+    navigate(AppConstants.CUSTOMER_SIGNUP_ENDPOINT);
     setSignUpAnchorEl(null);
   }, [navigate]);
 
@@ -160,11 +195,13 @@ const checkExpiration = () => {
       {/* Hero */}
       <section className={styles.hero}>
         <div className={styles.heroContent}>
+          <div className={styles.content}>
           <motion.h1 initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1 }}>
             Fresh from <span className={styles.highlight}>Farm</span> to Your <span className={styles.highlight}>Doorstep</span>
           </motion.h1>
           <p className={styles.heroSubtitle}>
             Bringing farmers and consumers together for fresher, greener produce 🌱</p>
+            </div>
           {/* <div className={styles.roleCards}>
             {ROLES.map((role, index) => (
               <motion.div key={index} className={styles.roleCard} whileHover={{ y: -6 }}>

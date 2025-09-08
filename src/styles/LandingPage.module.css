@@ -273,6 +273,9 @@ background-color: #ffffff;
         max-width: 70%;
     }
 }
+.content {
+margin-left: 300px;
+}
 
 
 .heroTitle .textHighlight {

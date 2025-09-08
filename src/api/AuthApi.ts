@@ -12,9 +12,9 @@ export const AuthApi = {
     }
   },
 
-  login: async (endpoint: string, emailId: string, password: string) => {
+  login: async (endpoint: string, emailId: string, password: string,role:string) => {
     try {
-      const payload = { emailId, password };
+      const payload = { emailId, password, role};
       const response = await apiClient.post(endpoint, payload, {
         headers: { "Content-Type": "application/json" },
       });
@@ -23,19 +23,20 @@ export const AuthApi = {
       throw handleApiError(error);
     }
   },
-   fetchFarmerStatus: async (endpoint: string, emailId: string) => {
+ fetchFarmerStatus: async (endpoint: string, emailId: string, role: string) => {
   try {
     const response = await apiClient.get(
-      `${endpoint}?farmerEmailId=${encodeURIComponent(emailId)}`,
+      `${endpoint}?farmerEmailId=${encodeURIComponent(emailId)}&role=${encodeURIComponent(role)}`,
       {
         headers: { "Content-Type": "application/json" },
       }
     );
     return response;
   } catch (error: any) {
-      throw handleApiError(error);
+    throw handleApiError(error);
   }
 },
+
 
 };
 

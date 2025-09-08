@@ -1,0 +1,12 @@
+.wrap { background:white; padding:12px; border-radius:12px; box-shadow: 0 2px 12px rgba(15,23,42,0.06); }
+.card { padding:12px; }
+.progressWrap { margin-top:12px; }
+.progressBar { background:#eef2ff; height:8px; border-radius:6px; overflow:hidden; }
+.progressFill { height:100%; background:#2563eb; transition:width 400ms ease; }
+.stepRow { display:flex; justify-content:space-between; margin-top:8px; }
+.step { text-align:center; font-size:12px; }
+.dot { width:12px; height:12px; border-radius:50%; background:#e5e7eb; margin:0 auto 6px auto; }
+.dotActive { width:12px; height:12px; border-radius:50%; background:#2563eb; margin:0 auto 6px auto; }
+.items { margin-top:12px; }
+.item { display:flex; gap:8px; align-items:center; padding:8px 0; border-top:1px solid #f3f4f6; }
+.item img { width:56px; height:56px; object-fit:cover; border-radius:8px; }

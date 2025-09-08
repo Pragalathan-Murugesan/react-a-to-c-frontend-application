@@ -8,6 +8,7 @@ import ApiEndpoints from "../../api/ApiEndpoints";
 import { toast } from "react-toastify";
 import { AdminApi } from "../../api/admin/adminApi";
 import { storage } from "../../utils/storage";
+import { LogOut } from "lucide-react";
 import {
   HourglassEmpty,
   CheckCircle,
@@ -163,7 +164,7 @@ const AdminDashboard: React.FC = () => {
           setRejectedFarmerCount(mappedFarmers.length);
         }
       }
-    } catch
+    } catch (error: any)
     {
       setPendingFarmers([]);
       setApprovedFarmers([]);
@@ -171,6 +172,7 @@ const AdminDashboard: React.FC = () => {
       setRejectedFarmerCount(0);
       setApprovedFarmerCount(0);
       setPendingFarmerCount(0);
+      // toast.error(error.message);
     } finally
     {
       setLoading(false);
@@ -244,21 +246,53 @@ const AdminDashboard: React.FC = () => {
     setLoading(false);
   };
   const checkExpiration = () => {
-    const expiredTime = Number(storage.getExpiredTime());
-    const now = Date.now();
-    if (now >= expiredTime * 1000)
+    const expiredTime = Number(storage.getExpiredTime()); // seconds
+    const role = storage.getRole();
+    const now = Date.now(); // ms
+    if (role !== null && role !== undefined)
     {
-      navigate("/admin/login");
+      if (role === AppConstants.FARMER)
+      {
+        if (now > expiredTime * 1000)
+        {
+          navigate(AppConstants.FARMER_LOGIN_ENDPOINT);
+        } else
+        {
+          navigate(AppConstants.FARMER_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.ADMIN)
+      {
+        if (now > expiredTime * 1000)
+        {
+          navigate(AppConstants.ADMIN_LOGIN_ENDPOINT);
+        } else
+        {
+          fetchFarmers(AppConstants.FARMER_PENDING_STATUS);
+          fetchFarmers(AppConstants.FARMER_APPROVED_STATUS);
+          fetchFarmers(AppConstants.FARMER_REJECTED_STATUS);
+          navigate(AppConstants.ADMIN_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.CUSTOMER){
+         if (now < expiredTime * 1000){
+         navigate(AppConstants.CUSTOMER_DASHBOARD_ENDPOINT);
+         }else{
+         navigate(AppConstants.CUSTOMER_LOGIN_ENDPOINT);
+       }
+
+      }
+    } else
+    {
+      console.log("role " + role)
+      storage.clearAll()
+      navigate(AppConstants.LANDING);
     }
   };
+
   useEffect(() => {
     setLoading(true);
     // Simulate API call with timeout
     // setTimeout(() => {
     checkExpiration();
-    fetchFarmers(AppConstants.FARMER_PENDING_STATUS);
-    fetchFarmers(AppConstants.FARMER_APPROVED_STATUS);
-    fetchFarmers(AppConstants.FARMER_REJECTED_STATUS);
     generateDummyData();
     // }, 1000);
   }, []);
@@ -553,6 +587,10 @@ const AdminDashboard: React.FC = () => {
     window.addEventListener("keydown", handleEsc);
     return () => window.removeEventListener("keydown", handleEsc);
   }, []);
+const handleLogout = () => {
+  storage.clearAll();           // clear role / token
+  navigate(AppConstants.LANDING);        // or window.location.href = "/login"
+};
 
   return (
     <div className={styles.dashboardContainer}>
@@ -608,6 +646,7 @@ const AdminDashboard: React.FC = () => {
                 ))}
               </div>
             )}
+            
           </div>
 
           {/* Customer Menu */}
@@ -670,6 +709,10 @@ const AdminDashboard: React.FC = () => {
               </div>
             )}
           </div>
+          <div className={styles.menuHeader} onClick={handleLogout}>
+         <LogOut className={styles.menuIcon} />
+  <span>Logout</span>
+  </div>
         </nav>
       </aside>
 
@@ -832,7 +875,8 @@ const AdminDashboard: React.FC = () => {
                           {selectedMenu !== "Customer" && selectedSubMenu === "Rejected" && <th>Reason</th>}
                           {(selectedMenu === "Farmer" && selectedSubMenu === "Pending") && <th>Action</th>}
                           {(selectedMenu === "Delivery Boy" && selectedSubMenu === "Pending") && <th>Action</th>}
-                          {(selectedMenu === "Farmer" && selectedSubMenu !== "Pending") && <th>Action</th>}
+                          {(selectedMenu === "Farmer" && selectedSubMenu !== "Pending" && selectedSubMenu !== "Approved") && <th>Action</th>}
+                          {/* {(selectedMenu === "Farmer" && selectedSubMenu !== "Approved") && <th>Action</th>} */}
                           {(selectedMenu === "Customer") && <th>Action</th>}
                           {(selectedMenu === "Delivery Boy" && selectedSubMenu !== "Pending") && <th>Action</th>}
                         </tr>
@@ -885,7 +929,8 @@ const AdminDashboard: React.FC = () => {
                             )}
 
                             {/* Delete button for non-pending items */}
-                            {(selectedMenu === "Farmer" && selectedSubMenu !== "Pending" && isFarmer(item)) && (
+
+                            {(selectedMenu === "Farmer" && selectedSubMenu !== "Approved" && selectedSubMenu !== "Pending" && isFarmer(item)) && (
                               <td>
                                 <button
                                   className={styles.deleteBtn}
@@ -983,7 +1028,7 @@ const AdminDashboard: React.FC = () => {
                   onChange={(e) => setReason(e.target.value)}
                   className={styles.reasonSelect}
                 >
-                  <option value="">-- Choose Reason --</option>
+                  <option value="" disabled>-- Choose Reason --</option>
                   <option value="Bad Address Match">Bad Address Match</option>
                   <option value="Bad Request">Bad Request</option>
                   <option value="Invalid Documents">Invalid Documents</option>
@@ -1047,7 +1092,7 @@ const AdminDashboard: React.FC = () => {
                   onChange={(e) => setReason(e.target.value)}
                   className={styles.reasonSelect}
                 >
-                  <option value="">-- Choose Reason --</option>
+                  <option value="" disabled>-- Choose Reason --</option>
                   <option value="Invalid License">Invalid License</option>
                   <option value="Address Mismatch">Address Mismatch</option>
                   <option value="Invalid Documents">Invalid Documents</option>

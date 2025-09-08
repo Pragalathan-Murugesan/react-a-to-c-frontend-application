@@ -26,14 +26,36 @@ const FarmerLoginPage: React.FC = () => {
   const passwordRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
- const checkExpiration = () => {
-  const expiredTime = Number(storage.getExpiredTime()); // seconds
-  const now = Date.now(); // ms
+  const checkExpiration = () => {
+    const expiredTime = Number(storage.getExpiredTime()); // seconds
+    const role = storage.getRole();
+      const now = Date.now(); // ms
+      if (role !== null || role !== undefined) {
+      if (role === AppConstants.FARMER)
+      {
+        if ( now < expiredTime * 1000){
+          navigate(AppConstants.FARMER_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.ADMIN)
+      {
+        if (now < expiredTime * 1000)
+        {
+          navigate(AppConstants.ADMIN_DASHBOARD_ENDPOINT);
+        }
+      } else if (role === AppConstants.CUSTOMER){
+   } else if (role === AppConstants.CUSTOMER){
+        if (now < expiredTime * 1000){
+        navigate(AppConstants.CUSTOMER_LOGIN_ENDPOINT);
+        }else{
+        navigate(AppConstants.CUSTOMER_DASHBOARD_ENDPOINT);
+      }
+      }
+       }else{
+         storage.clearAll()
+          navigate(AppConstants.FARMER_SIGNUP_ENDPOINT);
+        }
+  };
 
-  if (now >= expiredTime * 1000) {
-    navigate("/admin/login");
-  }
-};
 
   useEffect(() => {
     const timeout = setTimeout(() => setLoading(false), 1000);
@@ -91,15 +113,17 @@ const FarmerLoginPage: React.FC = () => {
     setButtonLoading(true);
     try
     {
-      const response = await AuthApi.login(ApiEndpoints.LOGIN, form.emailId, form.password);
+      const response = await AuthApi.login(ApiEndpoints.LOGIN, form.emailId, form.password,ApiEndpoints.FARMER);
       if (response?.status == 200)
       {
-        console.log("responselogin " + response.data.data.status)
+        storage.clearAll();
         storage.setToken(response.data.data.token)
         storage.setEmail(response.data.data.emailId)
         storage.setExpiredTime(response.data.data.expiredTime)
         storage.setFarmerStatus(form.emailId)
+        storage.setRole(AppConstants.FARMER);
         setButtonLoading(false);
+        toast.success("Farmer login successful!");
         if (response.data.data.status == AppConstants.FARMER_PENDING_STATUS)
         {
           navigate("/farmer/verification");
@@ -210,7 +234,7 @@ const FarmerLoginPage: React.FC = () => {
           Don’t have an account?{" "}
           <span
             className={styles.signupLink}
-            onClick={() => navigate("/farmer/signup")}
+            onClick={() => navigate(AppConstants.FARMER_SIGNUP_ENDPOINT)}
           >
             Sign Up
           </span>
