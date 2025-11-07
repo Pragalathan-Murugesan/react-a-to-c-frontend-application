@@ -151,7 +151,7 @@ const Dashboard: React.FC = () => {
       const token = String(storage.getToken());
       const getEmail = String(storage.getEmail());
       setStorageToken(token);
-      // storage.clearAll();
+      storage.clearAll();
       const response = await CustomerApi.fetchAllCustomerProfile(
         ApiEndpoints.CUSTOMER_PROFILE,
         token,
